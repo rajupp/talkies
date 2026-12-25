@@ -19,6 +19,9 @@ features, a new fix number only fixes. The version shows in Talkies settings →
   apart from then on. The idea is from [tvOS Launcher](https://github.com/techgenius1/tvOS-Launcher).
 
 ### Fixed
+- **Fire TV: Home stays with Talkies after its screensaver**, if you've given Talkies the adb permission. Fire TV
+  force-stops Talkies when its screensaver ends, which switches off its accessibility service, and Talkies looked too
+  early to put it back. It now does whenever the service stops. Thanks to lugoyepi for finding the cause.
 - **A sport you turn off goes right away**, also when you leave Talkies settings with Home. Its scores used to stay
   until you left a menu with Back, or the TV restarted. The same for Football leagues and Continue apps. Thanks to
   dossantosee for the report.

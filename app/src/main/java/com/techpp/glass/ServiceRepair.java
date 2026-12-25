@@ -11,6 +11,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.database.ContentObserver;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.util.Log;
 
@@ -22,8 +25,9 @@ import java.util.Objects;
  * Android takes Talkies' accessibility service off the enabled list when the app is force-stopped (it counts as
  * a crash), and then Home goes to Google TV until you switch it on again. While the service runs it records itself
  * here, and drops the record when Android unbinds it (you turned it off); a force stop kills the process before
- * that, so the record stays. When Talkies starts again (you open it, the TV boots, or it's updated) a recorded
- * service is put back on the list. That needs WRITE_SECURE_SETTINGS, which only you can grant, once, over adb:
+ * that, so the record stays. When Talkies starts again (you open it, the TV boots, or it's updated), or the service
+ * drops off while Talkies runs, a recorded service is put back on the list. That needs WRITE_SECURE_SETTINGS, which
+ * only you can grant, once, over adb:
  * {@code adb shell pm grant com.techpp.glass android.permission.WRITE_SECURE_SETTINGS}. Without it nothing happens.
  */
 final class ServiceRepair {
@@ -47,6 +51,39 @@ final class ServiceRepair {
 
     static void disconnected(Context c, Class<?> service) {
         prefs(c).edit().remove(service.getName()).apply();
+    }
+
+    /** Time for Android to bind the service after a start, and for {@link #disconnected} to run if you switched it off. */
+    private static final long SETTLE_MS = 6000;
+    /** Stops a tug of war with another app that keeps taking the service off. A force stop starts the count again. */
+    private static final int MAX_TRIES = 5;
+    private static ContentObserver watcher;
+    private static int tries;
+
+    /**
+     * Puts the service back whenever it drops off the list, or is on it but not running. Restoring at start-up can be too
+     * early: Fire TV force-stops Talkies when its screensaver ends and has Home open again within 80 ms, before Android
+     * has taken the service off the list, and with the TV going to sleep nothing looked again (issue #33). Doesn't
+     * depend on Home being in front. Main thread.
+     */
+    static void watch(Context context) {
+        if (watcher != null) return;
+        Context app = context.getApplicationContext();
+        Handler main = new Handler(Looper.getMainLooper());
+        Runnable check = () -> {
+            if (tries >= MAX_TRIES || !canRepair(app) || !stopped(app, SleepService.class)) return;
+            tries++;
+            rebind(app, SleepService.class);  // also puts it back if it's off the list
+        };
+        watcher = new ContentObserver(main) {
+            @Override public void onChange(boolean self) {
+                main.removeCallbacks(check);
+                main.postDelayed(check, SETTLE_MS);
+            }
+        };
+        app.getContentResolver().registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES), false, watcher);
+        main.postDelayed(check, SETTLE_MS);
     }
 
     static void restore(Context context) {
