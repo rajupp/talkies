@@ -1,11 +1,10 @@
 ### New
-- **A fresh look.** The focused card has a light outline, match cards are glass like the dock, and menus are cleaner. Pick Outline, Lift or Ring in **Talkies settings → Focus**.
-- **Football during international breaks.** The Nations League and international friendlies are now in Football leagues.
-- **Tidy Recent apps.** Press Down on a card for **Remove from list** and **App info**.
-- **Remote keys knows more buttons** on Sony, TCL, Hisense, Philips, Xiaomi and Google TV Streamer remotes.
+- **Recent apps, redone.** Bigger cards that show what you last watched, and OK grows the card into its app.
+- **The selected app is much easier to see.** The other apps dim, and the outline stands clear of the card.
+- **Two remote buttons that send the same key** can now have their own jobs in **Talkies settings → Remote keys**.
 
 ### Fixed
-- **New and removed apps show up on Home right away.**
-- **Continue watching gets its pictures** after the TV restarts.
-- **At power-on, the app or input you chose stays open.**
-- **A game controller's buttons are the game's**, not remote shortcuts.
+- **Home pressed twice in an app** goes straight to Recent apps, without Home showing first.
+- **Blurred art is smooth**, not blocky.
+- **A sport you turn off goes right away.**
+- **Fire TV: Home stays with Talkies** after its screensaver, if you gave it the adb permission.

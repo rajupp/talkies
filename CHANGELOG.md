@@ -3,7 +3,7 @@
 Versions are numbered *major.minor.fix*. While Talkies is in beta they start with 0: a new minor number brings new
 features, a new fix number only fixes. The version shows in Talkies settings → About.
 
-## Unreleased
+## 1.4.0 — 26 December 2026
 
 ### Changed
 - **Recent apps, redone.** The focused card is much bigger, with its neighbours peeking in at each side. A card shows
@@ -11,7 +11,6 @@ features, a new fix number only fixes. The version shows in Talkies settings →
   else the app's logo as before. The focused card's colours glow softly behind everything, the app's name sits on the
   card's top edge, and OK grows the card to fill the screen as its app opens. The layout is after
   [Flow launcher](https://github.com/sghmire/flow-launcher-tv)'s.
-
 - **The selected app is much easier to see.** The other apps in the dock and All apps dim while you're on one, and the
   outline now sits a small gap away from the card, so it shows on white tiles like Netflix and YouTube too.
 - **Remote keys: two buttons that send the same key** can now have their own jobs. Some remotes send one key for two
