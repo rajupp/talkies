@@ -109,6 +109,7 @@ Google Photos. More in the guide: [Google TV's setup wizard](guide.md#google-tvs
 ./set-tmdb-key.sh / set-location.sh   # key and weather area (--remove clears one)
 ./backup-settings.sh                   # copy Talkies' settings from the TV to talkies-backup.json here
 ./restore-settings.sh                  # put them back (after reinstalling, or on another TV)
+./release-apk.sh --check               # maintainer only: build the last commit as a signed APK to try on a TV
 ./release-apk.sh                       # maintainer only: attach the signed talkies.apk to this version's release
 ```
 
@@ -134,7 +135,8 @@ screen the same way whatever density the TV reports.
 - **Making a release** (maintainer): bump `versionCode` and `versionName` in `app/build.gradle` and the CHANGELOG,
   write the short notes Talkies shows after the update in `app/src/main/assets/whats_new.md` (a bold name, one
   sentence, where to find it),
-  commit, tag `vX.Y.Z`, push, `gh release create vX.Y.Z`, then `./release-apk.sh` builds, checks the signature and
-  attaches `talkies.apk`.
+  commit, try `./release-apk.sh --check`'s APK on a TV, tag `vX.Y.Z`, push, `gh release create vX.Y.Z`, then
+  `./release-apk.sh` builds the tag, checks the signature and attaches `talkies.apk`. Both build a clean copy of the
+  committed code, so uncommitted changes never get in.
 - Talkies uses an accessibility service, which is fine for sideloading but not allowed on Google Play for this
   purpose.
