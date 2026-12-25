@@ -230,7 +230,7 @@ public class SleepService extends AccessibilityService {
             return true;
         }
         // A game controller's buttons (BUTTON_3 is also a remote's YouTube button on some TVs) are the game's.
-        int id = RemoteKeys.fromGamepad(event) ? 0 : RemoteKeys.id(event);
+        int id = RemoteKeys.fromGamepad(event) ? 0 : RemoteKeys.id(this, event);
         KeyListener l = learning;
         if (l != null && event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
             // What the remote sent, for anyone checking with adb logcat why a button can't be changed (a button the
@@ -239,11 +239,12 @@ public class SleepService extends AccessibilityService {
                     + (RemoteKeys.learnable(id) ? "" : " (can't be changed)"));
         }
         if (l != null && RemoteKeys.learnable(id)) {
-            if (up) { learning = null; main.post(() -> l.onKey(id)); }
+            if (up) { learning = null; int learned = RemoteKeys.learned(this, event, id); main.post(() -> l.onKey(learned)); }
             return true;
         }
         String action = l == null && id != 0 ? RemoteKeys.action(this, id) : null;
         if (action == null) return false;
+        if (up) RemoteKeys.sawScan(this, event, id);
         String hold = RemoteKeys.holdAction(this, id);
         if (hold == null) {
             if (up && !RemoteKeys.burst(event, id)) RemoteKeys.run(this, action);

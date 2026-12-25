@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 /**
@@ -40,11 +41,60 @@ final class RemoteKeys {
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("remote_keys", Context.MODE_PRIVATE); }
 
-    /** The button's id: its key code, or minus its scan code when Android has no key code for it (0: neither). */
-    static int id(KeyEvent e) {
-        if (SONY && e.getScanCode() > 0 && sonyShared(e.getKeyCode())) return -e.getScanCode();
-        if (e.getKeyCode() != KeyEvent.KEYCODE_UNKNOWN) return e.getKeyCode();
-        return e.getScanCode() > 0 ? -e.getScanCode() : 0;
+    /**
+     * The button's id: its key code, or minus its scan code when Android has no key code for it, or when the key code
+     * is one this remote shares between buttons (0: neither).
+     */
+    static int id(Context c, KeyEvent e) {
+        int k = e.getKeyCode(), s = e.getScanCode();
+        if (s > 0 && (SONY && sonyShared(k) || shared(c, k))) return -s;
+        if (k != KeyEvent.KEYCODE_UNKNOWN) return k;
+        return s > 0 ? -s : 0;
+    }
+
+    // Buttons that share a key code. Some remotes send one key code for two buttons, told apart only by their scan
+    // codes (Philips' Sources and Settings: both key 602). Set a job for one, then learn the other, and that key code
+    // is split: from then on each of its buttons is known by its own scan code. Until then a button is known by its
+    // key code, so the same button on another remote of the TV's (Bluetooth and infrared send different scan codes)
+    // still does its job. An idea from tvOS Launcher.
+
+    /** Key codes split by scan code on this TV. Read each time (SharedPreferences keeps it in memory), so a restored backup counts at once. */
+    private static boolean shared(Context c, int code) {
+        return prefs(c).getStringSet("shared", java.util.Collections.emptySet()).contains(String.valueOf(code));
+    }
+
+    /**
+     * The id a button just pressed in "Add a key" is learned as. A button whose key code already has a job, set for a
+     * button with a different scan code, splits that key code: the job moves to the first button's scan code.
+     */
+    static int learned(Context c, KeyEvent e, int id) {
+        int k = e.getKeyCode(), s = e.getScanCode();
+        if (id != k || s <= 0 || !learnable(k)) return id;
+        SharedPreferences p = prefs(c);
+        int before = p.getInt("s" + k, 0);
+        if (p.getString("k" + k, null) == null || before <= 0 || before == s) {
+            p.edit().putInt("s" + k, s).apply();
+            return id;
+        }
+        String job = p.getString("k" + k, null), hold = p.getString("h" + k, null);
+        SharedPreferences.Editor ed = p.edit().remove("k" + k).remove("h" + k).remove("s" + k).putString("k" + -before, job);
+        if (hold != null) ed.putString("h" + -before, hold);
+        Set<String> keep = new java.util.HashSet<>(p.getStringSet("shared", java.util.Collections.emptySet()));
+        keep.add(String.valueOf(k));
+        ed.putStringSet("shared", keep).apply();
+        Log.i("GlassHome", "Remote keys: key " + k + " is two buttons, scan " + before + " and " + s);
+        return -s;
+    }
+
+    /**
+     * For a job set before Talkies kept scan codes: the scan code of the first press it answers. Only then, since
+     * both buttons on a shared key code run the job until it's split, and the later press may be the other one.
+     */
+    static void sawScan(Context c, KeyEvent e, int id) {
+        int s = e.getScanCode();
+        if (id <= 0 || s <= 0 || id != e.getKeyCode()) return;
+        SharedPreferences p = prefs(c);
+        if (p.getInt("s" + id, 0) == 0) p.edit().putInt("s" + id, s).apply();
     }
 
     /**
@@ -183,7 +233,7 @@ final class RemoteKeys {
 
     static void set(Context c, int code, String action) {
         // Back to normal drops the hold job too.
-        if (action == null) prefs(c).edit().remove("k" + code).remove("h" + code).apply();
+        if (action == null) prefs(c).edit().remove("k" + code).remove("h" + code).remove("s" + code).apply();
         else prefs(c).edit().putString("k" + code, action).apply();
     }
 
