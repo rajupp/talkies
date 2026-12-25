@@ -2080,13 +2080,44 @@ public class HomeActivity extends Activity {
         nameGridApp(zone == Z_GRID && v != null ? v.getContentDescription() : null);
         ringRadius = px(radiusDp);
         ring.animate().alpha(v == null ? 0f : 1f).setDuration(150).start();
+        dimOthers(dockTiles, v);
+        dimOthers(gridTiles, v);
         if (v == null) return;
         scaleTo(v, scale);
         snapRing();
     }
 
+    /** How dark, of 255. Softer on the light look, where a darker shade turns white tiles a dull grey. */
+    private static final int DIM = 0x8C, DIM_DAY = 0x73;
+
     /**
-     * How focus shows. Outline (the default): the lift plus a thin light line, so focus is clear on dark posters too.
+     * Darkens the app tiles around the selected one, whatever the Focus setting: tiles are all colours and some are
+     * white, so from the sofa size and a line alone don't say which is selected. A shade over each tile rather than
+     * see-through tiles, which would cost the GPU a layer each. With focus elsewhere, every tile is at full brightness.
+     */
+    private void dimOthers(List<View> tiles, View selected) {
+        boolean here = selected != null && tiles.contains(selected);
+        for (View t : tiles) {
+            int to = here && t != selected ? (day ? DIM_DAY : DIM) : 0;
+            Drawable shade = t.getForeground();
+            if (shade == null) {
+                if (to == 0) continue;
+                shade = new android.graphics.drawable.ColorDrawable(0xFF000000);
+                shade.setAlpha(0);
+                t.setForeground(shade);
+            }
+            android.animation.Animator old = (android.animation.Animator) t.getTag(R.id.dock);
+            if (old != null) old.cancel();
+            if (shade.getAlpha() == to) continue;
+            android.animation.ObjectAnimator fade = android.animation.ObjectAnimator.ofInt(shade, "alpha", shade.getAlpha(), to);
+            fade.setDuration(lite ? 0 : 150);
+            t.setTag(R.id.dock, fade);
+            fade.start();
+        }
+    }
+
+    /**
+     * How focus shows. Outline (the default): the lift plus a line around the card, a small gap away.
      * Lift: the lift alone. Ring: a bold ring, for busy wallpapers. The older Ring/Lift switch carries over.
      */
     private static final String[] FOCUS_IDS = {"outline", "lift", "ring"}, FOCUS_NAMES = {"Outline", "Lift", "Ring"};

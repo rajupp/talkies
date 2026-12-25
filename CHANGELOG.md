@@ -12,6 +12,8 @@ features, a new fix number only fixes. The version shows in Talkies settings →
   card's top edge, and OK grows the card to fill the screen as its app opens. The layout is after
   [Flow launcher](https://github.com/sghmire/flow-launcher-tv)'s.
 
+- **The selected app is much easier to see.** The other apps in the dock and All apps dim while you're on one, and the
+  outline now sits a small gap away from the card, so it shows on white tiles like Netflix and YouTube too.
 - **Remote keys: two buttons that send the same key** can now have their own jobs. Some remotes send one key for two
   buttons (reported on Philips TVs). Set a job for one, then Add a key with the other, and Talkies tells them
   apart from then on. The idea is from [tvOS Launcher](https://github.com/techgenius1/tvOS-Launcher).

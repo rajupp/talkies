@@ -9,9 +9,9 @@ import android.view.View;
 
 /**
  * Full-screen overlay that draws the line around the focused card, placed by the activity, and a bold ring around the
- * app picked up for moving (hold OK → Move). Talkies settings → Focus: Outline (the default) adds a thin light line to
- * the lift, so focus is clear on dark posters; Lift has the lift and shadow alone, like Plume's; Ring is bold, for busy
- * wallpapers. A faint dark edge keeps the line visible on light backgrounds.
+ * app picked up for moving (hold OK → Move). Talkies settings → Focus: Outline (the default) adds a line to the
+ * lift, a small gap away from the card, so focus is clear on dark posters and white tiles alike; Lift has the lift and
+ * shadow alone, like Plume's; Ring is bold, for busy wallpapers.
  */
 public class HighlightView extends View {
     final RectF rect = new RectF();
@@ -29,8 +29,6 @@ public class HighlightView extends View {
         ring.setStyle(Paint.Style.STROKE);
         ring.setColor(0xFFFFFFFF);
         edge.setStyle(Paint.Style.STROKE);
-        edge.setColor(0x55000000);
-        edge.setStrokeWidth(dp);
         setFocusable(false);
         setWillNotDraw(false);
     }
@@ -51,15 +49,23 @@ public class HighlightView extends View {
     protected void onDraw(Canvas canvas) {
         if ((!moving && style == LIFT) || rect.isEmpty()) return;
         boolean bold = moving || style == RING;
-        float w = (bold ? 3 : 2) * dp;
-        ring.setStrokeWidth(w);
-        ring.setColor(bold ? 0xFFFFFFFF : 0xE6FFFFFF);
+        // A gap in the opposite shade keeps the line apart from the card: a white line right on a white tile (Netflix,
+        // YouTube) can't be seen. The light look has a white line too, with a soft grey gap and a faint outer edge: a dark
+        // line is too heavy there.
+        float gap = 2 * dp, w = (bold ? 4 : 2.5f) * dp;
+        edge.setStrokeWidth(gap + dp);  // reaches a little under the card's edge, so no sliver shows between
+        edge.setColor(day ? 0xFFB4B8C2 : 0xFF0B0C0F);
         tmp.set(rect);
-        tmp.inset(-w / 2, -w / 2);
-        canvas.drawRoundRect(tmp, radius + w / 2, radius + w / 2, ring);
-        if (day || bold) {
-            tmp.inset(-w / 2 - dp / 2, -w / 2 - dp / 2);
-            canvas.drawRoundRect(tmp, radius + w + dp / 2, radius + w + dp / 2, edge);
-        }
+        tmp.inset(-(gap - dp) / 2, -(gap - dp) / 2);
+        canvas.drawRoundRect(tmp, radius + (gap - dp) / 2, radius + (gap - dp) / 2, edge);
+        ring.setStrokeWidth(w);
+        tmp.set(rect);
+        tmp.inset(-gap - w / 2, -gap - w / 2);
+        canvas.drawRoundRect(tmp, radius + gap + w / 2, radius + gap + w / 2, ring);
+        if (!day) return;
+        edge.setStrokeWidth(dp);
+        edge.setColor(0x33000000);
+        tmp.inset(-(w + dp) / 2, -(w + dp) / 2);
+        canvas.drawRoundRect(tmp, radius + gap + w + dp / 2, radius + gap + w + dp / 2, edge);
     }
 }
