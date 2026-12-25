@@ -13,8 +13,8 @@ import android.util.AttributeSet;
 import android.view.View;
 
 /**
- * The whole background in one layer: the theme's gradient, the current pick's image (tiny, so stretching it blurs it
- * for free) or your wallpaper, and the scrim, composed once into a small bitmap and drawn stretched to the screen.
+ * The whole background in one layer: the theme's gradient, the current pick's image (tiny, and blurred at that size)
+ * or your wallpaper, and the scrim, composed once into a small bitmap and drawn stretched to the screen.
  * Drawing them as separate full-screen views painted every pixel four times a frame, which this TV's GPU couldn't
  * keep up with while scrolling. A new image crossfades (two layers for 450 ms).
  */
@@ -112,9 +112,15 @@ public class Backdrop extends View {
             // Centre crop.
             float s = Math.max((float) w / image.getWidth(), (float) h / image.getHeight());
             float iw = image.getWidth() * s, ih = image.getHeight() * s;
+            // Blurred for real at this size: a tiny picture stretched straight to the screen shows its pixels as soft
+            // blocks, worse for low-resolution art (Andy, D#22).
+            Bitmap art = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            new Canvas(art).drawBitmap(image, null, new RectF((w - iw) / 2, (h - ih) / 2, (w + iw) / 2, (h + ih) / 2), p);
+            blur(art, BLUR_RADIUS);
             p.setAlpha(Math.round(255 * imageAlpha));
-            c.drawBitmap(image, null, new RectF((w - iw) / 2, (h - ih) / 2, (w + iw) / 2, (h + ih) / 2), p);
+            c.drawBitmap(art, 0, 0, p);
             p.setAlpha(255);
+            art.recycle();
         }
         if (glow != 0 && image == null) {
             // Strongest left of centre, fading out well before the edges; fainter on the light theme.
@@ -172,4 +178,38 @@ public class Backdrop extends View {
     }
 
     @Override public boolean hasOverlappingRendering() { return false; }
+
+    /** About a twentieth of the width: on a 1080p screen, a blur some 55 px across. */
+    private static final int BLUR_RADIUS = 5;
+
+    /** Three box blurs each way, close to a Gaussian, edges clamped. Opaque pixels; 20,000 of them, so it's quick. */
+    static void blur(Bitmap b, int r) {
+        int w = b.getWidth(), h = b.getHeight();
+        int[] px = new int[w * h], tmp = new int[w * h];
+        b.getPixels(px, 0, w, 0, 0, w, h);
+        for (int pass = 0; pass < 3; pass++) {
+            boxPass(px, tmp, w, h, r, 1, w);    // along rows
+            boxPass(tmp, px, h, w, r, w, 1);    // along columns
+        }
+        b.setPixels(px, 0, w, 0, 0, w, h);
+    }
+
+    /** One running-sum box blur over {@code lines} lines of {@code len} pixels, {@code step} apart, lines {@code next} apart. */
+    private static void boxPass(int[] in, int[] out, int len, int lines, int r, int step, int next) {
+        int div = 2 * r + 1;
+        for (int l = 0; l < lines; l++) {
+            int base = l * next, sr = 0, sg = 0, sb = 0;
+            for (int i = -r; i <= r; i++) {
+                int c = in[base + Math.max(0, Math.min(len - 1, i)) * step];
+                sr += (c >> 16) & 0xFF; sg += (c >> 8) & 0xFF; sb += c & 0xFF;
+            }
+            for (int i = 0; i < len; i++) {
+                out[base + i * step] = 0xFF000000 | (sr / div) << 16 | (sg / div) << 8 | (sb / div);
+                int a = in[base + Math.min(len - 1, i + r + 1) * step], d = in[base + Math.max(0, i - r) * step];
+                sr += ((a >> 16) & 0xFF) - ((d >> 16) & 0xFF);
+                sg += ((a >> 8) & 0xFF) - ((d >> 8) & 0xFF);
+                sb += (a & 0xFF) - (d & 0xFF);
+            }
+        }
+    }
 }
